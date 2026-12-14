@@ -26,6 +26,11 @@ from torch_geometric.nn import DataParallel
 import torch.optim.lr_scheduler as lr_scheduler
 import torch_geometric.transforms as T
 
+from deepfisik.data.interaction_labels import INTERACTION_FIELDS
+from deepfisik.models.checkpoint_heads import canonical_interaction_state
+from deepfisik.training.interaction_batches import interaction_losses, parallel_device_ids
+
+
 def train(device,train_loader, model, time_step, optimizer, criterion):
     model.train()
 
@@ -42,40 +47,8 @@ def train(device,train_loader, model, time_step, optimizer, criterion):
     for train_data in train_loader:  # Iterate in batches over the training dataset.
         optimizer.zero_grad()  # Clear gradients.
         tModel = time.time()
-        data = train_data
-        x=data.x
-        edge_attr = data.edge_attr
-        edge_index = data.edge_index.long()
-        batch_index = data.batch
-        if torch.cuda.device_count() > 1:
-            node_out, edge_out, global_out, DC, AP2, DR2,RD,LF = model(x, edge_attr, edge_index, batch_index, device)
-
-            true_DC = torch.cat([datalist.DC.reshape(1) for datalist in data]).to(DC.device)
-            true_DC = torch.sqrt(2*true_DC*time_step)
-            true_DC = true_DC.reshape(true_DC.size()[0],1)
-
-            true_AP2 = torch.cat([datalist.AP2.reshape(1) for datalist in data]).to(AP2.device)
-            true_AP2 = true_AP2.reshape(true_AP2.size()[0],1)
-
-            true_DR2 = torch.cat([datalist.DR2.reshape(1) for datalist in data]).to(DR2.device)
-            true_DR2 = true_DR2.reshape(true_DR2.size()[0],1)
-        else:
-
-            node_out, edge_out, global_out,DC,AP2,DR2,RD,LF = model(data.x.to(device),data.edge_index.long().to(device),data.edge_attr.to(device), data.batch.to(device), device)
-
-            true_DC = data.DC.float().to(device)
-            true_DC = torch.sqrt(2*true_DC*time_step)*30 #getting the true DC values
-            true_DC = true_DC.reshape(true_DC.size()[0],1)
-            true_AP2 = data.AP2.float().to(device)*50 # getting the true AP values
-            true_AP2 = true_AP2.reshape(true_AP.size()[0],1)
-            true_DR2 = data.DR2.float().to(device)*20*time_step  # getting the true DR values
-            true_DR2 = true_DR2.reshape(true_DR.size()[0],1)
-            true_RD = data.RD.float().to(device)
-            true_RD = true_RD.reshape(true_RD.size()[0],1)
-            true_LF = data.LF.float().to(device) * 10
-            true_LF = true_LF.reshape(true_LF.size()[0],1)
-
-        lossDC,lossAP2,lossDR2,lossRD,lossLF,loss = criterion([true_DC,true_AP2,true_DR2,true_RD,true_LF],[DC,AP2,DR2,RD,LF]) # calculate loss for DC, AP, DR, and summed losses
+        lossDC,lossAP2,lossDR2,lossRD,lossLF,loss = interaction_losses(
+            model, train_data, device, time_step, criterion, "dimer")
 
         tBack = time.time()
         loss.backward()  # Derive gradients.
@@ -111,39 +84,8 @@ def test(device,loader, model, time_step,criterion):
 
     with torch.no_grad():
         for test_data in loader:
-            data = test_data
-            x=data.x
-            edge_attr = data.edge_attr
-            edge_index = data.edge_index.long()
-            batch_index = data.batch
-
-            if torch.cuda.device_count() > 1:
-                node_out, edge_out, global_out, DC, AP2, DR2,RD,LF = model(x, edge_attr, edge_index, batch_index, device)
-
-                true_DC = torch.cat([datalist.DC.reshape(1) for datalist in data]).to(DC.device)
-                true_DC = torch.sqrt(2*true_DC*time_step)
-                true_DC = true_DC.reshape(true_DC.size()[0],1)
-                true_AP2 = torch.cat([datalist.AP2.reshape(1) for datalist in data]).to(AP2.device)
-                true_AP2 = true_AP2.reshape(true_AP2.size()[0],1)
-                true_DR2 = torch.cat([datalist.DR2.reshape(1) for datalist in data]).to(DR2.device)
-                true_DR2 = true_DR2.reshape(true_DR2.size()[0],1)
-            else:
-
-                node_out, edge_out, global_out,DC,AP2,DR2,RD,LF = model(data.x.to(device),data.edge_index.long().to(device),data.edge_attr.to(device), data.batch.to(device), device)
-
-                true_DC = data.DC.float().to(device)
-                true_DC = torch.sqrt(2*true_DC*time_step)*30 #getting the true DC values
-                true_DC = true_DC.reshape(true_DC.size()[0],1)
-                true_AP2 = data.AP2.float().to(device)*50 # getting the true AP values
-                true_AP2 = true_AP2.reshape(true_AP2.size()[0],1)
-                true_DR2 = data.DR2.float().to(device)*20*time_step  # getting the true DR values
-                true_DR2 = true_DR2.reshape(true_DR2.size()[0],1)
-                true_RD = data.RD.float().to(device)
-                true_RD = true_RD.reshape(true_RD.size()[0],1)
-                true_LF = data.LF.float().to(device) * 10
-                true_LF = true_LF.reshape(true_LF.size()[0],1)
-
-            lossDC,lossAP2,lossDR2,lossRD,lossLF,loss = criterion([true_DC,true_AP2,true_DR2,true_RD,true_LF],[DC,AP2,DR2,RD,LF]) # calculate loss for DC, AP, DR, and summed losses
+            lossDC,lossAP2,lossDR2,lossRD,lossLF,loss = interaction_losses(
+                model, test_data, device, time_step, criterion, "dimer")
 
             losses.append(loss.item())
             lossesDC.append(lossDC.item())
@@ -172,9 +114,10 @@ def train_testDimers(
     learning_rate=0.01, e_patience = 10, min_acc= 0.005, n_epochs=500, weight_decay = .01):
     t0 = time.time()
 
-    if torch.cuda.device_count() > 1:
+    gpu_ids = parallel_device_ids(device)
+    if gpu_ids:
         print("Let's use", torch.cuda.device_count(), "GPUs!")
-        model = DataParallel(model(model_params = model_params), device_ids = [0,1,2,3])
+        model = DataParallel(model(model_params = model_params), device_ids=gpu_ids)
         model = model.to(device)
         print("Model is using GPU parallelization")
     else:
@@ -186,7 +129,7 @@ def train_testDimers(
             model = model(model_params = model_params).to(device)
             pathCheckpoint = '/project/biophysics/jaqaman_lab/interKinetics/knguyen/GNN/2024/2024_09_30_Run/model2/freezeModel/modelGNN_2024_09_20_dr0_l6_lr1e-4_99.pt'
             checkpoint = torch.load(pathCheckpoint,map_location=device)
-            model.load_state_dict(checkpoint['model_state_dict'])
+            model.load_state_dict(canonical_interaction_state(checkpoint['model_state_dict'], 'dimer'))
             print('Loaded model checkpoint: ',pathCheckpoint)
             print('Before: ')
             for name, param in model.named_parameters():
@@ -198,11 +141,9 @@ def train_testDimers(
             for param in model.DCOut.parameters():
                 param.requires_grad = True
 
-            for param in model.APOut.parameters():
-                param.requires_grad = True
-
-            for param in model.DROut.parameters():
-                param.requires_grad = True
+            for name in INTERACTION_FIELDS["dimer"]:
+                for param in getattr(model, name + "Out").parameters():
+                    param.requires_grad = True
             print('After: ')
             for name, param in model.named_parameters():
                 print(name, param.requires_grad)
@@ -288,7 +229,7 @@ def train_testDimers(
 
         results = pd.DataFrame({
             'loss': loss, 'lossDC':lossDC,'lossAP2':lossAP2,'lossDR2':lossDR2,'lossRD':lossRD,'lossLF':lossLF,
-            'train_score': train_score, 'train_scoreDC': train_scoreDC,'train_scoreAP2': train_scoreAP2,'train_scoreDR': train_scoreDR2,'train_scoreRD2':train_scoreRD,'train_scoreLF':train_scoreLF,
+            'train_score': train_score, 'train_scoreDC': train_scoreDC,'train_scoreAP2': train_scoreAP2,'train_scoreDR2': train_scoreDR2,'train_scoreRD2':train_scoreRD,'train_scoreLF':train_scoreLF,
             'test_score': test_score, 'test_scoreDC': test_scoreDC, 'test_scoreAP2': test_scoreAP2, 'test_scoreDR2': test_scoreDR2,'test_scoreRD':test_scoreRD,'test_scoreLF':test_scoreLF,
             'time':(time.time()-t0)/60
         })
@@ -297,11 +238,11 @@ def train_testDimers(
 
         torch.save(model, savePath+'/models/modelGNN_'+date+'_'+str(epoch)+'.pt')
 
-        if torch.cuda.device_count() > 1:
+        if isinstance(model, DataParallel):
             torch.save({
                 'epoch': epoch,
                 'model_state_dict': model.module.state_dict(),
-                'loss_state_dict': criterion.module.state_dict(),
+                'loss_state_dict': criterion.state_dict(),
                 'optimizer_state_dict': optimizer.state_dict(),
                 'scheduler_state_dict': scheduler.state_dict(),
                 'loss': loss[-1],

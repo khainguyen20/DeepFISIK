@@ -38,6 +38,7 @@ from torch_geometric.loader import DataLoader
 from deepfisik.models.gnn_dimer import GNNDimer
 from deepfisik.models.gnn_trimer import GNNTrimer
 from deepfisik.models.gnn_tetramer import GNNTetramer
+from deepfisik.models.checkpoint_heads import canonical_interaction_state
 from deepfisik.models.gnn_oligo import GNNOligo
 
 from deepfisik.cli import (
@@ -183,44 +184,7 @@ def _load_state_dict_model(
     else:
         raise TypeError(f"Expected a checkpoint dict or state_dict, got {type(ckpt)}")
 
-    # Handle DataParallel / DistributedDataParallel checkpoints
-    if any(k.startswith("module.") for k in state_dict.keys()):
-        state_dict = {k.replace("module.", "", 1): v for k, v in state_dict.items()}
-
-    # Backward-compatibility remap for renamed heads
-    rename_maps = {
-    "dimer": {
-        "APOut": "AP2Out",
-        "DROut": "DR2Out",
-    },
-    "trimer": {
-        "AP2Out": "AP3Out",
-        "AP1Out": "AP2Out",
-        "DR2Out": "DR3Out",
-        "DR1Out": "DR2Out",
-    },
-    "tetramer": {
-        "AP3Out": "AP4Out",
-        "AP2Out": "AP3Out",
-        "AP1Out": "AP2Out",
-        "DR3Out": "DR4Out",
-        "DR2Out": "DR3Out",
-        "DR1Out": "DR2Out",
-    },
-}
-
-    rename_map = rename_maps.get(model_name, {})
-
-    remapped_state_dict = {}
-    for k, v in state_dict.items():
-        new_key = k
-        for old_name, new_name in rename_map.items():
-            new_key = new_key.replace(old_name, new_name)
-        remapped_state_dict[new_key] = v
-
-    state_dict = remapped_state_dict
-
-    model.load_state_dict(state_dict)
+    model.load_state_dict(canonical_interaction_state(state_dict, model_name), strict=True)
     model.to(device)
     model.eval()
     return model

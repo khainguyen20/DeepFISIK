@@ -44,6 +44,7 @@ from deepfisik.models.gnn_trimer import GNNTrimer
 from deepfisik.training.train_interactions_dimers import train_testDimers
 from deepfisik.training.train_interactions_trimers import train_testTrimers
 from deepfisik.training.train_interactions_tetramers import train_testTetramers
+from deepfisik.training.interaction_batches import parallel_device_ids
 from deepfisik.training.train_oligo import train_testOligo
 
 
@@ -104,7 +105,7 @@ def _transform_xy(data):
     data.x = x
     return data
 
-OLIGO_META_ATTRS = ["AP2", "AP3", "AP4", "DR2", "DR3", "DR4"]
+OLIGO_META_ATTRS = ["AP", "AP1", "AP2", "AP3", "AP4", "DR", "DR1", "DR2", "DR3", "DR4"]
 
 def strip_oligo_meta(data):
     for attr in OLIGO_META_ATTRS:
@@ -421,7 +422,7 @@ def run_interactions(args: argparse.Namespace):
         index=False,
     )
 
-    if torch.cuda.device_count() > 1:
+    if parallel_device_ids(device):
         train_loader = DataListLoader(
             train_dataset,
             batch_size=args.batch_size,

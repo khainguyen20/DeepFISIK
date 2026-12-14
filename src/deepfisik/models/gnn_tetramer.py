@@ -96,7 +96,11 @@ class GNNTetramer(torch.nn.Module):
         self.RDOut = Linear(int(node_embedding_size/4), 1)
         self.LFOut = Linear(int(node_embedding_size/4), 1)
 
-    def forward(self, x, edge_index,edge_attr, batch_index, device):
+    def forward(self, x, edge_index=None, edge_attr=None, batch_index=None, device=None):
+        if edge_index is None:  # PyG DataParallel supplies a Batch on each device.
+            graph = x
+            x, edge_index, edge_attr = graph.x, graph.edge_index.long(), graph.edge_attr
+            batch_index, device = graph.batch, graph.x.device
         x = self.node_encode(x)
         edge_attr = self.edge_encode(edge_attr)
         x = self.conv1(x, edge_index, edge_attr)

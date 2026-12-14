@@ -40,7 +40,7 @@ https://github.com/kjaqaman/FISIK
 
 ## Raw CSV Format
 
-Each row corresponds to a single particle detection.
+Each row corresponds to a single particle detection. The columns below describe the simulation CSVs used to build the bundled graphs. The training notebook reads the processed PyTorch Geometric files directly.
 
 ### Required Columns
 
@@ -113,41 +113,15 @@ For each pair of consecutive frames:
 
 ### Graph Labels
 
-#### Dimer Model
+| Simulation graphs | Association fields | Dissociation fields | Other stored parameters |
+| --- | --- | --- | --- |
+| Monomer and dimer | `AP2` | `DR2` | `RD`, `LF`, `DC` |
+| Trimer | `AP2`, `AP3` | `DR2`, `DR3` | `RD`, `LF`, `DC` |
+| Tetramer | `AP2`, `AP3`, `AP4` | `DR2`, `DR3`, `DR4` | `RD`, `LF`, `DC` |
 
-```text
-DC
-RD
-AP2
-DR2
-LF
-```
+**Classification.** The four class-specific folders supply the labels 0 (monomer), 1 (dimer), 2 (trimer), and 3 (tetramer). A single mixed training folder supplies the class through each graph's `oligoLabel`. The classifier discards the kinetic labels before batching.
 
-#### Trimer Model
-
-```text
-DC
-RD
-AP2
-DR2
-AP3
-DR3
-LF
-```
-
-#### Tetramer Model
-
-```text
-DC
-RD
-AP2
-DR2
-AP3
-DR3
-AP4
-DR4
-LF
-```
+**Dimer regression.** Labeled graphs need `AP2`, `DR2`, `RD`, and `LF`. The five-property model also needs `DC`. The calibrated dimer reader accepts older `AP`/`DR` and `AP1`/`DR1` fields in memory, giving `AP2`/`DR2` priority. Both calibrated tasks can predict on experimental graphs with unknown labels.
 
 ---
 
@@ -177,6 +151,10 @@ processed/
 
 ## Folder Structure
 
+The notebook uses the four `Datasets/Images/` folders for classification and reuses `Images/DimerDataset` for regression. In full-data mode, set `CLASS_ROOTS` for the classifier and `REGRESSION_ROOT` for the dimer regressor. Each root points to the directory containing `processed/`. [Training notebook](../notebooks/DeepFISIK_training.ipynb)
+
+The experimental comparison uses `Datasets/experimental/condition_a` for WT and `Datasets/experimental/condition_b` for truncated. To use existing folders, set each condition's `data_root` to the directory containing `processed/` in the notebook's shared `DATASETS` settings. [Experimental comparison notebook](../notebooks/predictInteractionsExperiment_uncertainty.ipynb)
+
 ### Classification Datasets
 
 ```text
@@ -203,12 +181,11 @@ Datasets/
 ## Loading a Dataset
 
 ```python
-from deepfisik.data.datasetInteractionsReadAll import SMI
+from deepfisik.calibrated.common.datasetInteractionsReadAll import SMI
 
-dataset = SMI(
-    root="Datasets/PureSimulations/DimerDataset"
-)
+dataset = SMI(root="Datasets/Images/DimerDataset")
+graph = dataset[0]
 ```
 
-The dataset loader automatically reads all `.pt` files located in the `processed/` directory.
+This reader discovers `processed/data_<integer>.pt` files in numeric order. For `data_test_<integer>.pt` files, pass `test=True` to the reader or `--test-files` on the command line. In the full-data notebook, the classifier samples 5,000 graphs per state before splitting. Dimer regression uses all matching graphs in its root.
 
