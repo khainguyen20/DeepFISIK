@@ -15,18 +15,12 @@
 # You should have received a copy of the GNU General Public License
 # along with DeepFISIK.  If not, see <http://www.gnu.org/licenses/>.
 
-"""Convenience launcher for the trimerss regression training command.
-
-The script prepends the ``interactions`` subcommand and selects the trimer
-model so the training entry point stays consistent across tasks.
-"""
-
-from __future__ import annotations
-
+"""Run trimer train from a source checkout."""
+from pathlib import Path
 import sys
 
-from deepfisik.cli import main
-
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from deepfisik.cli import train_trimer
 
 if __name__ == "__main__":
-    raise SystemExit(main(["interactions", "--model", "trimer", *sys.argv[1:]]))
+    train_trimer()

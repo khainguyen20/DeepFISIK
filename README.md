@@ -2,28 +2,37 @@
 
 Deep-FISIK is a graph neural network framework for estimating molecular interaction parameters from single-molecule imaging data. The repository contains classification models for oligomer-state prediction and regression models for estimating interaction kinetics from simulated and experimental data.
 
-## Classification and dimer regression with uncertainty
+## Training and prediction
 
-Use `deepfisik-calibrated` to train a four-class oligomer classifier or a dimer regressor with four outputs (AP2, DR2, RD, LF) or five outputs (including DC). Each run saves a model and its calibration file. Predictions on experimental graphs include calibrated class probabilities or regression intervals, plus an out-of-distribution (OOD) warning.
+Train the four-class classifier or a dimer, trimer or tetramer regressor from the repository root. The named training scripts run a one-epoch CPU example on the bundled image graphs when called without data paths. Each run saves a checkpoint, its calibration diagnostics and held-out predictions under a new directory in `runs/`.
 
-The training notebook starts with a two-epoch CPU example. For your own simulations, set `USE_EXAMPLE_DATA = False` and edit the dataset paths. Classification runs first. Dimer regression includes DC by default. Set `WITH_DC = False` for four-property regression. [Open the training notebook](notebooks/DeepFISIK_training.ipynb)
+```bash
+python scripts/train_classification.py
+python scripts/train_tetramers.py
+python scripts/train_tetramers.py --no-dc
+```
 
-- [Training, fine-tuning, external prediction and output guide](docs/calibrated-workflows.md)
-- [Classification evaluation](notebooks/DeepFISIK_classification_evaluation.ipynb) and [regression evaluation](notebooks/DeepFISIK_regression_evaluation.ipynb)
-- [WT versus truncated experimental comparison](notebooks/predictInteractionsExperiment_uncertainty.ipynb), with classification first and five-property histograms and intervals next
+| Regression script | Outputs, in checkpoint order |
+| --- | --- |
+| `train_dimers.py` | AP2, DR2, RD, LF |
+| `train_trimers.py` | AP2, AP3, DR2, DR3, RD, LF |
+| `train_tetramers.py` | AP2, AP3, AP4, DR2, DR3, DR4, RD, LF |
 
----
+The named scripts add DC as the last output by default. Pass `--no-dc` to train or predict the targets listed in the table alone. For a full run, pass `--data-root` (or four state-specific roots for classification) and `--out`. With user data the default split is 80% training, 5% validation, 10% calibration and 5% test. The ten-graph demo uses 4/2/3/1 and 75% nominal coverage to produce finite intervals.
 
-## Features
+```bash
+python scripts/train_tetramers.py --data-root /data/tetramers --out runs/tetramer_dc --device cpu
+python scripts/predict_tetramers.py --data-root /data/experiment \
+  --checkpoint runs/tetramer_dc/best_checkpoint.pt \
+  --diagnostics runs/tetramer_dc/regression_diagnostics.npz \
+  --out runs/tetramer_dc/experiment --device cpu --batch-size 1
+```
 
-* Maximum oligomer system classification (monomer, dimer, trimer, tetramer)
-* SMI parameter estimation
-* Dimer, trimer, and tetramer regression models
-* Training and inference pipelines
-* Pretrained checkpoints
-* Support for both labeled and unlabeled datasets
+Regression predictions include an interval for every target and one OOD assessment per graph. The classifier returns calibrated probabilities for monomers, dimers, trimers and tetramers, a prediction set and a graph OOD assessment. Add `--labels` to evaluate known external targets. [Training, fine-tuning, split settings and output guide](docs/calibrated-workflows.md)
 
----
+- [Training notebook](notebooks/DeepFISIK_training.ipynb) runs classification first, then regression for the selected state and DC option.
+- [Classification evaluation](notebooks/DeepFISIK_classification_evaluation.ipynb) and [regression evaluation](notebooks/DeepFISIK_regression_evaluation.ipynb) analyze held-out or external predictions.
+- [Experimental comparison](notebooks/predictInteractionsExperiment_uncertainty.ipynb) runs both tasks on two datasets and saves classification plots, property histograms and interval figures.
 
 ## Installation
 
@@ -56,162 +65,26 @@ deepfisik-calibrated --help
 
 ---
 
-## Repository Structure
+## Data, models and outputs
 
-```text
-Deep-FISIK/
-├── Datasets/
-│   ├── Images/
-│   │   ├── MonomerDataset/
-│   │   ├── DimerDataset/
-│   │   ├── TrimerDataset/
-│   │   └── TetramerDataset/
-│   │
-│   └── PureSimulations/
-│       ├── MonomerDataset/
-│       ├── DimerDataset/
-│       ├── TrimerDataset/
-│       └── TetramerDataset/
-│
-├── models/
-├── notebooks/
-├── docs/
-├── scripts/
-├── src/
-├── requirements.txt
-├── environment.yml
-└── pyproject.toml
-```
+The processed-graph reader expects a dataset root containing `processed/data_<integer>.pt`. Use `--test-files` for the `data_test_<integer>.pt` prefix. A training run writes `training_history.csv`, `splits.json`, `best_checkpoint.pt`, a task-specific diagnostics NPZ, `test_predictions.csv` and `test_metrics.csv`. External prediction writes `input_predictions.csv`. [Dataset layout and label conventions](Datasets/README.md)
 
----
+### Bundled pretrained models
 
-## Datasets
-
-The bundled graphs are under `Datasets/`. For your own graphs, point the notebook or command-line options to each directory containing `processed/`. [Dataset layout and label conventions](Datasets/README.md)
-
-### Classification datasets
-
-```text
-Datasets/
-└── Images/
-    ├── MonomerDataset/
-    ├── DimerDataset/
-    ├── TrimerDataset/
-    └── TetramerDataset/
-```
-
-### Interaction datasets
-
-```text
-Datasets/
-└── PureSimulations/
-    ├── MonomerDataset/
-    ├── DimerDataset/
-    ├── TrimerDataset/
-    └── TetramerDataset/
-```
-
----
-
-## Training with the original scripts
-
-### Classification
+Use the historical point-prediction entry point for the supplied weights. Newly trained and previously calibrated models use the matching checkpoint and diagnostics together. [Bundled checkpoint inventory](models/README.md)
 
 ```bash
-python scripts/train_classification.py
+deepfisik-legacy-predict classification --device cpu
+deepfisik-legacy-predict interactions --model tetramer --device cpu
 ```
 
-### Dimer regression
+### CPU workflow checks
+
+After the editable install, run the seven end-to-end checks from the checkout. Each trains on the bundled graphs for one epoch, then checks labeled and unlabeled predictions for an independent input.
 
 ```bash
-python scripts/train_dimers.py
+python -m unittest discover -s tests -p test_public_workflows.py -v
 ```
-
-### Trimer regression
-
-```bash
-python scripts/train_trimers.py
-```
-
-### Tetramer regression
-
-```bash
-python scripts/train_tetramers.py
-```
-
-Custom datasets can be specified using:
-
-```bash
-python scripts/train_dimers.py \
-    --dataset-roots path/to/dataset1 path/to/dataset2
-```
-
-Multiple datasets are automatically concatenated.
-
----
-
-## Inference with the original scripts
-
-### Classification
-
-```bash
-python scripts/predict_classification.py
-```
-
-### Dimer
-
-```bash
-python scripts/predict_dimers.py
-```
-
-### Trimer
-
-```bash
-python scripts/predict_trimers.py
-```
-
-### Tetramer
-
-```bash
-python scripts/predict_tetramers.py
-```
-
-### Using a custom checkpoint
-
-```bash
-python scripts/predict_tetramers.py \
-    --checkpoint checkpoints/my_model.pt
-```
-
----
-
-## Pretrained Models
-
-Pretrained models are provided in:
-
-```text
-models/
-├── Images/
-└── PureSimulations/
-```
-
-Use these bundled checkpoints with the original inference scripts above. The calibrated workflows use a trained `best_checkpoint.pt` and its matching diagnostics. [Checkpoint files for each workflow](models/README.md)
-
----
-
-## Outputs
-
-The original training scripts write their outputs under the following directories. Calibrated runs write their model, split manifest, diagnostics, loss history and held-out predictions directly under the chosen `--out` directory.
-
-```text
-runs/
-├── parameters/
-├── results/
-├── checkpoints/
-└── finalModel/
-```
-
----
 
 ## Citation
 

@@ -121,7 +121,7 @@ For each pair of consecutive frames:
 
 **Classification.** The four class-specific folders supply the labels 0 (monomer), 1 (dimer), 2 (trimer), and 3 (tetramer). A single mixed training folder supplies the class through each graph's `oligoLabel`. The classifier discards the kinetic labels before batching.
 
-**Dimer regression.** Labeled graphs need `AP2`, `DR2`, `RD`, and `LF`. The five-property model also needs `DC`. The calibrated dimer reader accepts older `AP`/`DR` and `AP1`/`DR1` fields in memory, giving `AP2`/`DR2` priority. Both calibrated tasks can predict on experimental graphs with unknown labels.
+**Regression.** Each state uses all its numbered association and dissociation fields from the table, plus `RD` and `LF`. A DC-enabled regressor also needs `DC` for training or labeled evaluation. The calibrated dimer reader accepts older `AP`/`DR` and `AP1`/`DR1` fields in memory, giving `AP2`/`DR2` priority. Both calibrated tasks can predict on experimental graphs with unknown labels.
 
 ---
 

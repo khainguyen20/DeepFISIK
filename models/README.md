@@ -1,6 +1,6 @@
 # Bundled pretrained checkpoints
 
-Use the weights listed below with the [original inference scripts](../README.md#inference-with-the-original-scripts).
+Use the weights listed below with the [historical point-prediction command](../README.md#bundled-pretrained-models).
 
 ## Images
 
@@ -21,7 +21,7 @@ The training notebook saves each task under `RUNS_ROOT/RUN_NAME/`. For external 
 | Task folder | Checkpoint | Matching diagnostics |
 | --- | --- | --- |
 | `classification/` | `best_checkpoint.pt` | `classification_diagnostics.npz` |
-| `regression/` (four properties) | `best_checkpoint.pt` | `regression_diagnostics.npz` |
-| `regression-dc/` (five properties) | `best_checkpoint.pt` | `regression_diagnostics.npz` |
+| `<state>_no_dc/` | `best_checkpoint.pt` | `regression_diagnostics.npz` |
+| `<state>_dc/` | `best_checkpoint.pt` | `regression_diagnostics.npz` |
 
-The two dimer regressors use the same filenames in separate folders. Select both files from the corresponding run when predicting on new graphs. [Training and external prediction guide](../docs/calibrated-workflows.md)
+Here `<state>` is dimer, trimer or tetramer. Run directories are configurable. Select both files from the same calibrated run. [Training and external prediction guide](../docs/calibrated-workflows.md)

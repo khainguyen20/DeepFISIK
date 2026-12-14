@@ -1,1 +1,1 @@
-"""Calibrated oligomer classification and dimer regression."""
+"""Compatibility namespace for python -m deepfisik.calibrated."""

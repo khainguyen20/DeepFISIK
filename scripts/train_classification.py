@@ -15,18 +15,12 @@
 # You should have received a copy of the GNU General Public License
 # along with DeepFISIK.  If not, see <http://www.gnu.org/licenses/>.
 
-"""Convenience launcher for the classification training command.
-
-The script prepends the ``classification`` subcommand and delegates the rest
-of the arguments to :func:`deepfisik.cli.main`.
-"""
-
-from __future__ import annotations
-
+"""Run classification train from a source checkout."""
+from pathlib import Path
 import sys
 
-from deepfisik.cli import main
-
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from deepfisik.cli import train_classification
 
 if __name__ == "__main__":
-    raise SystemExit(main(["classification", *sys.argv[1:]]))
+    train_classification()

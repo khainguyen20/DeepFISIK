@@ -15,15 +15,12 @@
 # You should have received a copy of the GNU General Public License
 # along with DeepFISIK.  If not, see <http://www.gnu.org/licenses/>.
 
-"""Convenience launcher for oligo classification inference.
+"""Run classification predict from a source checkout."""
+from pathlib import Path
+import sys
 
-This script forwards to :func:`deepfisik.inference.core.main_oligo` so the
-classification inference workflow can be started from ``scripts/`` just like
-training.
-"""
-
-from deepfisik.inference.core import main_oligo
-
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from deepfisik.cli import predict_classification
 
 if __name__ == "__main__":
-    raise SystemExit(main_oligo())
+    predict_classification()

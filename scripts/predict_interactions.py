@@ -15,14 +15,12 @@
 # You should have received a copy of the GNU General Public License
 # along with DeepFISIK.  If not, see <http://www.gnu.org/licenses/>.
 
-"""Convenience launcher for interaction regression inference.
+"""Run dimer predict from a source checkout."""
+from pathlib import Path
+import sys
 
-This script forwards to :func:`deepfisik.inference.core.main_interactions` so
-held-out evaluation can be started from ``scripts/``.
-"""
-
-from deepfisik.inference.core import main_interactions
-
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from deepfisik.cli import predict_dimer
 
 if __name__ == "__main__":
-    raise SystemExit(main_interactions())
+    predict_dimer()
