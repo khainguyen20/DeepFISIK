@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 976 232" width="976" height="232" role="img" aria-labelledby="title desc">
+  <title id="title">From detections to two independent predictions</title>
+  <desc id="desc">One graph represents one movie or crop. Classification predicts the oligomer state. Dimer regression estimates AP2, DR2, RD and LF. Either task can run independently.</desc>
+  <rect width="976" height="232" rx="18" fill="#f4f8fa"/>
+  <g font-family="DejaVu Sans, Arial, sans-serif" text-anchor="middle" fill="#17324a">
+    <g fill="#fff" stroke="#b9ceda" stroke-width="1.5">
+      <rect x="18" y="30" width="223" height="172" rx="12"/>
+      <rect x="295" y="30" width="246" height="172" rx="12"/>
+    </g>
+    <g stroke="#506a7d" stroke-width="2.5" fill="none" stroke-linejoin="round">
+      <path d="M242 116H284m-8-8 8 8-8 8"/>
+      <path d="M542 116H575V62H603l-8-8m8 8-8 8M575 116V170H603l-8-8m8 8-8 8"/>
+    </g>
+    <g fill="#e2eff3" stroke="#5d8195" stroke-width="1.5">
+      <rect x="102" y="48" width="75" height="56" rx="4"/>
+      <rect x="91" y="57" width="75" height="56" rx="4"/>
+      <rect x="80" y="66" width="75" height="56" rx="4" fill="#fff"/>
+    </g>
+    <g fill="#006c70">
+      <circle cx="96" cy="81" r="5"/><circle cx="110" cy="99" r="4"/><circle cx="133" cy="84" r="7"/>
+      <circle cx="140" cy="109" r="4"/><circle cx="94" cy="111" r="3"/>
+    </g>
+    <path d="M351 65 395 85 439 57 485 68 M395 85 439 102 485 68 M351 108 395 85M351 65 395 51 439 57 M351 108 395 116 439 102 485 110" stroke="#84a5b4" stroke-width="2.5" fill="none"/>
+    <g fill="#006c70" stroke="white" stroke-width="2">
+      <circle cx="351" cy="65" r="7"/><circle cx="351" cy="108" r="8"/>
+      <circle cx="395" cy="85" r="8"/><circle cx="395" cy="51" r="6"/><circle cx="395" cy="116" r="6"/>
+      <circle cx="439" cy="57" r="8"/><circle cx="439" cy="102" r="7"/>
+      <circle cx="485" cy="68" r="7"/><circle cx="485" cy="110" r="8"/>
+    </g>
+    <g font-weight="bold" font-size="20">
+      <text x="129" y="152">Detections</text><text x="418" y="152">Movie graph</text>
+    </g>
+    <g font-size="15">
+      <text x="129" y="179">Frame, X, Y, intensity</text><text x="418" y="179">One per movie or crop</text>
+    </g>
+    <g text-anchor="start">
+      <rect x="614" y="17" width="344" height="91" rx="12" fill="#d7eeeb"/>
+      <rect x="614" y="124" width="344" height="91" rx="12" fill="#e1e7f9"/>
+      <text x="640" y="55" font-weight="bold" font-size="22" fill="#005e57">Classification</text>
+      <text x="640" y="82" font-size="17">Four class probabilities</text>
+      <text x="640" y="162" font-weight="bold" font-size="22" fill="#303e82">Dimer regression</text>
+      <text x="640" y="189" font-size="17">AP2, DR2, RD and LF</text>
+    </g>
+  </g>
+</svg>

@@ -1,23 +1,11 @@
 """Run directories, group IDs and reproducible graph loaders."""
 import json
 from pathlib import Path
-import random
-
-import numpy as np
 import pandas as pd
-import torch
-from torch.utils.data import Subset
-from torch_geometric.loader import DataLoader
 
 
 def write_json(path, value):
     Path(path).write_text(json.dumps(value, indent=2) + "\n")
-
-
-def make_loader(dataset, indices, args, shuffle=False):
-    return DataLoader(Subset(dataset, indices), batch_size=args.batch_size,
-                      shuffle=shuffle, num_workers=args.num_workers,
-                      generator=torch.Generator().manual_seed(args.seed))
 
 
 def groups_from_csv(path, n):
@@ -40,12 +28,24 @@ def fresh_folder(path):
     return folder
 
 
-def select_device(args):
-    random.seed(args.seed)
-    np.random.seed(args.seed)
-    torch.manual_seed(args.seed)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(args.seed)
-    if args.device == "auto":
-        return torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    return torch.device(args.device)
+def add_checkpoint_options(parser, command):
+    if command == "predict":
+        choice = parser.add_mutually_exclusive_group(required=True)
+        choice.add_argument("--run", help="Training folder with the checkpoint and matching diagnostics")
+        choice.add_argument("--checkpoint", help="Explicit checkpoint path, paired with --diagnostics")
+        parser.add_argument("--diagnostics", help="Diagnostic .npz for an explicit --checkpoint")
+    else:
+        parser.add_argument("--checkpoint", required=True, help="Path to best_checkpoint.pt")
+
+
+def resolve_prediction(args, parser, task):
+    if args.command != "predict":
+        return
+    if args.run:
+        if args.diagnostics:
+            parser.error("Use --run by itself, or --checkpoint with --diagnostics")
+        folder = Path(args.run)
+        args.checkpoint = str(folder / "best_checkpoint.pt")
+        args.diagnostics = str(folder / f"{task}_diagnostics.npz")
+    elif not args.diagnostics:
+        parser.error("Supply matching --diagnostics, or use --run with the training folder")

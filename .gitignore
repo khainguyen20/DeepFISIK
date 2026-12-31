@@ -1,18 +1,37 @@
+# Local environments and Python builds
 __pycache__/
-*.pyc
+*.py[cod]
 .ipynb_checkpoints/
-.DS_Store
+.pytest_cache/
 .venv/
 venv/
-outputs/
+*.egg-info/
+build/
+dist/
+.DS_Store
+.env
+
+# Keep research inputs, split files and learned parameters local.
+runs/
 results/
+outputs/
+/models/
 checkpoints/
+Datasets/
+data-local/
+*.log
 *.pt
 *.pth
 *.ckpt
-
-# Keep bundled pretrained checkpoints under models/
-!models/**/*.pt
-!models/**/*.md
-!Datasets/**/*.pt
-runs/
+*.npz
+*.safetensors
+*.pkl
+*.onnx
+*.mat
+*.h5
+*.tif
+*.tiff
+splits.json
+*.csv
+!/src/deepfisik/examples/*.csv
+*.npy

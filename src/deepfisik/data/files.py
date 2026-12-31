@@ -3,17 +3,10 @@
 This module has no PyTorch dependency so discovery/split checks can be tested
 independently of GPU software. It never constructs or modifies a graph.
 """
-import importlib
 from pathlib import Path
 import re
 
 import numpy as np
-
-
-def graph_reader_class(module_name, class_name):
-    if module_name == "datasetInteractionsReadAll":
-        module_name = "deepfisik.data.processed"
-    return getattr(importlib.import_module(module_name), class_name)
 
 
 def discover_graph_files(processed_dir, test=False, max_samples=None,

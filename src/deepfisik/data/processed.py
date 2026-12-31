@@ -1,16 +1,46 @@
 """Read already processed graph files; supports unlabeled inference graphs.
 
 Expected layout: ROOT/processed/data_<integer>.pt, or data_test_<integer>.pt
-when test=True. Files must be trusted local torch.save(PyG Data) outputs.
+when test=True. Files must be trusted local tensor dictionaries or PyG Data objects.
 This loader performs no raw-CSV processing and has no graph-generator import.
 """
 from pathlib import Path
 import re
+import pickle
+from collections import OrderedDict
 
 import torch
 from torch_geometric.data import Dataset, Data
 
+from torch_geometric.data.data import DataTensorAttr, DataEdgeAttr
+from torch_geometric.data.storage import GlobalStorage
 from deepfisik.data.files import discover_graph_files
+
+
+_PYG_TYPES = (Data, DataTensorAttr, DataEdgeAttr, GlobalStorage)
+_FEATURES = ("x", "edge_index", "edge_attr")
+
+
+class _GraphPickle:
+    """Restricted tensor/PyG reader for the training environment's PyTorch 2.1."""
+    class Unpickler(pickle.Unpickler):
+        def find_class(self, module, name):
+            for cls in (*_PYG_TYPES, OrderedDict, torch._utils._rebuild_tensor_v2):
+                if (module, name) == (cls.__module__, cls.__name__):
+                    return cls
+            raise pickle.UnpicklingError(f"Unsupported graph type {module}.{name}")
+
+
+def load_graph_file(path):
+    """Load trusted PyG or tensor graphs with a restricted type list."""
+    if hasattr(torch.serialization, "safe_globals"):
+        with torch.serialization.safe_globals(list(_PYG_TYPES)):
+            graph = torch.load(path, map_location="cpu", weights_only=True)
+    else:
+        graph = torch.load(path, map_location="cpu", weights_only=False, pickle_module=_GraphPickle)
+    if not isinstance(graph, (Data, dict)) or not all(k in graph for k in _FEATURES):
+        raise ValueError(f"Expected graph tensors in {path}")
+    return graph
 
 
 def extract_number(name):
@@ -47,14 +77,8 @@ class SMI(Dataset):
 
     def get(self, idx):
         path = Path(self.processed_dir) / self._files[idx]
-        # PyG Data is a serialized object, not just a tensor state_dict.
-        # Explicit False retains the original loader's semantics on newer
-        # PyTorch releases. Load only graph files created by trusted code.
-        data = torch.load(path, map_location="cpu", weights_only=False)
-        if not isinstance(data, Data):
-            raise TypeError(f"Expected a torch_geometric.data.Data object in {path}")
-        # Dataset.__getitem__ applies self.transform exactly once.
-        return data
+        graph = load_graph_file(path)
+        return graph if isinstance(graph, Data) else Data(**graph)
 
     def sample_id(self, idx):
         actual_idx = int(self.indices()[idx])

@@ -1,112 +1,56 @@
-# Deep-FISIK
+# DeepFISIK
 
-Deep-FISIK is a graph neural network framework for estimating molecular interaction parameters from single-molecule imaging data. The repository contains classification models for oligomer-state prediction and regression models for estimating interaction kinetics from simulated and experimental data.
+**Work in progress · Research preview**
 
-## Plateau regression and original classification
+DeepFISIK turns single-molecule detections into graphs. It can classify the oligomer state of a movie or estimate interaction parameters under a chosen oligomer model.
 
-The [Plateau and original classifier guide](docs/plateau-original.md) covers four-output dimer fine-tuning with training-only replay, the original Gaussian edge features, crop grouping, multi-GPU training and recovery. After installation, use
+> Both the classifier and the dimer regressor are being validated. **No pretrained weights are included.** The CPU demo trains small models from scratch. Its predictions illustrate the file formats and have no scientific interpretation.
 
-```bash
-deepfisik-plateau finetune --help
-deepfisik-original train --help
-```
+[Try the demo](#try-the-demo) · [Use your own data](docs/data.md) · [Open the notebooks](notebooks/README.md) · [Browse all guides](docs/README.md)
 
-The Plateau model scales LF by 20. The standard regression workflows below scale LF by 10. Use the matching command and calibration diagnostics for each checkpoint.
+![A detection table becomes one graph per movie. Two independent tasks can use that graph, classification and regression.](docs/workflow.svg)
 
-## Training and prediction
+| Your question | Task | Output for each movie or crop |
+| --- | --- | --- |
+| Which oligomer state best describes these detections? | [Classification](docs/classification.md) | Probabilities for monomer, dimer, trimer and tetramer, plus a set of plausible classes |
+| Assuming a dimer model, what are the interaction parameters? | [Dimer regression](docs/regression.md) | Association probability (AP2), dissociation rate (DR2), receptor density (RD) and labeled fraction (LF), with prediction intervals |
 
-Train the four-class classifier or a dimer, trimer or tetramer regressor from the repository root. The named training scripts run a one-epoch CPU example on the bundled image graphs when called without data paths. Each run saves a checkpoint, its calibration diagnostics and held-out predictions under a new directory in `runs/`.
+Choose the task that matches your question. The classifier does not automatically select a regressor. Diffusion coefficient (DC) is excluded from the regression targets. For other interaction models, see [training a trimer or tetramer regressor](docs/higher-order.md).
 
-```bash
-python scripts/train_classification.py
-python scripts/train_tetramers.py
-python scripts/train_tetramers.py --no-dc
-```
+## Try the demo
 
-| Regression script | Outputs, in checkpoint order |
-| --- | --- |
-| `train_dimers.py` | AP2, DR2, RD, LF |
-| `train_trimers.py` | AP2, AP3, DR2, DR3, RD, LF |
-| `train_tetramers.py` | AP2, AP3, AP4, DR2, DR3, DR4, RD, LF |
-
-The named scripts add DC as the last output by default. Pass `--no-dc` to train or predict the targets listed in the table alone. For a full run, pass `--data-root` (or four state-specific roots for classification) and `--out`. With user data the default split is 80% training, 5% validation, 10% calibration and 5% test. The ten-graph demo uses 4/2/3/1 and 75% nominal coverage to produce finite intervals.
+Use a terminal with Git and Conda on Linux. For other setups, see [installation with pip or an NVIDIA GPU](docs/installation.md).
 
 ```bash
-python scripts/train_tetramers.py --data-root /data/tetramers --out runs/tetramer_dc --device cpu
-python scripts/predict_tetramers.py --data-root /data/experiment \
-  --checkpoint runs/tetramer_dc/best_checkpoint.pt \
-  --diagnostics runs/tetramer_dc/regression_diagnostics.npz \
-  --out runs/tetramer_dc/experiment --device cpu --batch-size 1
-```
-
-Regression predictions include an interval for every target and one OOD assessment per graph. The classifier returns calibrated probabilities for monomers, dimers, trimers and tetramers, a prediction set and a graph OOD assessment. Add `--labels` to evaluate known external targets. [Training, fine-tuning, split settings and output guide](docs/calibrated-workflows.md)
-
-- [Training notebook](notebooks/DeepFISIK_training.ipynb) runs classification first, then regression for the selected state and DC option.
-- [Classification evaluation](notebooks/DeepFISIK_classification_evaluation.ipynb) and [regression evaluation](notebooks/DeepFISIK_regression_evaluation.ipynb) analyze held-out or external predictions.
-- [Experimental comparison](notebooks/predictInteractionsExperiment_uncertainty.ipynb) runs both tasks on two datasets and saves classification plots, property histograms and interval figures.
-
-## Installation
-
-### Clone the repository
-
-```bash
-git clone https://github.com/khainguyen20/DeepFISIK.git
+git clone --depth 1 https://github.com/khainguyen20/DeepFISIK.git
 cd DeepFISIK
+conda env create -f environment-cpu.yml
+conda activate deepfisik-cpu
+python -m pip install -e .
+deepfisik doctor
+deepfisik demo
 ```
 
-### Create the conda environment
+The demo converts [40 short movie excerpts](src/deepfisik/examples) into graphs, trains both tasks for one epoch and predicts on a separate [unlabeled movie](src/deepfisik/examples/unlabeled.csv). It requires no GPU, trained model download or access to a cluster.
 
-```bash
-conda env create -f environment.yml
-conda activate deepfisik
-```
+Open these two files from the first run in a spreadsheet.
 
-### Install Deep-FISIK
+| File | Look for |
+| --- | --- |
+| [`runs/demo/classification/example/input_predictions.csv`](docs/classification.md#read-a-prediction) | `predicted_label`, the four `probability_` columns and `prediction_set` |
+| [`runs/demo/regression/example/input_predictions.csv`](docs/regression.md#read-a-prediction) | `AP2_prediction`, `DR2_prediction`, `RD_prediction`, `LF_prediction` and their bounds |
 
-```bash
-python -m pip install --no-deps -e .
-```
+Look at `review_required` in both tables. A flag helps you spot a result that needs investigation. A clear flag cannot establish accuracy. Held-out results are in each task's `test_predictions.csv`. Repeat runs use new folders such as `runs/demo-2`.
 
-The conda environment installs the pinned graph dependencies. If you already have your training environment, activate it before the editable install. Verify the entry points with
+## Work with your data
 
-```bash
-python -c "import deepfisik"
-deepfisik-calibrated --help
-```
+1. [Prepare a CSV](docs/data.md) with one row per detection and the columns `Frame,X,Y,Intensity`. Add `Movie` for multiple movies and `SourceID` for crops from the same simulation.
+2. Train the [four-class classifier](docs/classification.md) or [dimer regressor](docs/regression.md) on labeled simulations. You can also [fine-tune an existing checkpoint](docs/fine-tuning.md).
+3. [Predict on independent movies](docs/prediction.md). You can train on a GPU and use the resulting checkpoint and diagnostics on a CPU.
+4. [Review uncertainty and validation results](docs/validation.md) before interpreting a prediction.
 
----
+For a guided walkthrough, start with [the first notebook](notebooks/01_quickstart.ipynb). If something goes wrong, see [troubleshooting](docs/troubleshooting.md) or run `deepfisik --help`.
 
-## Data, models and outputs
+## Project information
 
-The processed-graph reader expects a dataset root containing `processed/data_<integer>.pt`. Use `--test-files` for the `data_test_<integer>.pt` prefix. A training run writes `training_history.csv`, `splits.json`, `best_checkpoint.pt`, a task-specific diagnostics NPZ, `test_predictions.csv` and `test_metrics.csv`. External prediction writes `input_predictions.csv`. [Dataset layout and label conventions](Datasets/README.md)
-
-### Bundled pretrained models
-
-Use the historical point-prediction entry point for the supplied weights. Newly trained and previously calibrated models use the matching checkpoint and diagnostics together. [Bundled checkpoint inventory](models/README.md)
-
-```bash
-deepfisik-legacy-predict classification --device cpu
-deepfisik-legacy-predict interactions --model tetramer --device cpu
-```
-
-### CPU workflow checks
-
-After the editable install, run the seven end-to-end checks from the checkout. Each trains on the bundled graphs for one epoch, then checks labeled and unlabeled predictions for an independent input.
-
-```bash
-python -m unittest discover -s tests -p test_public_workflows.py -v
-```
-
-## Citation
-
-If you use Deep-FISIK in your research, please cite:
-
-```text
-Citation information will be added upon publication.
-```
-
----
-
-## License
-
-Deep-FISIK is distributed under the [GNU General Public License](LICENSE).
+Developed by the Jaqaman Lab at UT Southwestern. See [software citation](CITATION.cff), [background and example sources](docs/data.md#example-data-and-background), [contributing and tests](CONTRIBUTING.md) and the [GNU General Public License](LICENSE).

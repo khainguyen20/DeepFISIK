@@ -14,7 +14,7 @@ import unittest
 from types import SimpleNamespace
 from deepfisik.data.regression_schema import RegressionSpec
 
-SPEC = RegressionSpec("dimer", False)
+SPEC = RegressionSpec("dimer")
 
 AVAILABLE = (importlib.util.find_spec("torch") is not None
              and importlib.util.find_spec("torch_geometric") is not None)
@@ -56,7 +56,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertTrue(dataset.sample_id(0).endswith("data_2.pt"))
         self.assertTrue(SMI(self.root, test=True).sample_id(0).endswith("data_test_2.pt"))
 
-    def test_model_four_heads_and_legacy_state_loading(self):
+    def test_four_heads_and_rejecting_extra_outputs(self):
         from torch_geometric.data import Batch
         from deepfisik.models.regression import RegressionGNN
         from deepfisik.commands.regression import load_checkpoint
@@ -71,11 +71,15 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(tuple(expected[7].shape), (1, 12 * 9))
         self.assertFalse(any("DCOut" in key for key in model.state_dict()))
         state = dict(model.state_dict())
-        state.update({"DCOut.weight": self.torch.zeros(1, 3), "DCOut.bias": self.torch.zeros(1)})
-        path = self.root / "legacy.pt"
+        path = self.root / "weights.pt"
         self.torch.save(dict(model_state_dict=state, model_params=params, time_step=.1), path)
-        loaded, _, _, _ = load_checkpoint(SimpleNamespace(spec=SPEC, code_dir=[], checkpoint=path,
-                                                         model_params_csv=None, time_step=None), "cpu")
+        args = SimpleNamespace(state="dimer", command="predict", labels=False,
+                               checkpoint=path, time_step=None)
+        loaded, _, _, _ = load_checkpoint(args, "cpu")
+        state.update({"DCOut.weight": self.torch.zeros(1, 3), "DCOut.bias": self.torch.zeros(1)})
+        self.torch.save(dict(model_state_dict=state, model_params=params, time_step=.1), path)
+        with self.assertRaisesRegex(ValueError, "dimer checkpoint"):
+            load_checkpoint(args, "cpu")
         actual = loaded(graph.x, graph.edge_index, graph.edge_attr, graph.batch, "cpu", True)
         for left, right in zip(expected, actual):
             self.torch.testing.assert_close(left, right)
@@ -96,7 +100,7 @@ class IntegrationTests(unittest.TestCase):
             graph.x[:, 2] *= 1.7 + i / 10
             self.torch.save(graph, self.processed / f"data_test_{i}.pt")
         run = self.root / "run"
-        common = [sys.executable, "-m", "deepfisik.calibrated", "regression"]
+        common = [sys.executable, "-m", "deepfisik", "regression"]
         result = subprocess.run(common + ["train", "--data-root", str(self.root), "--out", str(run),
             "--device", "cpu", "--epochs", "1", "--layers", "1", "--embedding-dim", "12",
             "--heads", "3", "--batch-size", "8", "--k", "2", "--local-k", "2", "--alpha", ".2"],

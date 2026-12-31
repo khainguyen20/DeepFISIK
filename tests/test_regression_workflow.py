@@ -4,7 +4,7 @@ import importlib.util
 import unittest
 from deepfisik.data.regression_schema import RegressionSpec
 
-SPEC = RegressionSpec("dimer", False)
+SPEC = RegressionSpec("dimer")
 TARGETS = SPEC.targets
 
 AVAILABLE = (importlib.util.find_spec("torch") is not None
@@ -118,16 +118,15 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("AP2", batch)
         self.assertIn("DR2", batch)
 
-    def test_existing_canonical_labels_take_precedence(self):
-        from deepfisik.inference.regression import GraphTransform, physical_targets
-        expected = physical_targets(self.graph, "cpu", SPEC)
+    def test_conflicting_numbered_labels_rejected(self):
+        from deepfisik.inference.regression import GraphTransform
         both = self.graph.clone()
         both.AP1 = self.torch.tensor([.8])
         both.DR1 = self.torch.tensor([8.])
         both.AP = self.torch.tensor([.9])
         both.DR = self.torch.tensor([9.])
-        transformed = GraphTransform(SPEC)(both)
-        self.torch.testing.assert_close(physical_targets(transformed, "cpu", SPEC), expected)
+        with self.assertRaisesRegex(ValueError, "Ambiguous"):
+            GraphTransform(SPEC)(both)
 
     def test_unlabeled_transform_and_missing_labels_error(self):
         from deepfisik.inference.regression import GraphTransform, physical_targets

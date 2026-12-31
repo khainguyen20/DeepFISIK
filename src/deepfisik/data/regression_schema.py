@@ -1,4 +1,5 @@
-"""Output identity, physical units and checkpoint compatibility."""
+"""Target order, encoding and physical units for interaction regression."""
+
 from dataclasses import dataclass
 import math
 
@@ -8,34 +9,36 @@ from .interaction_labels import INTERACTION_FIELDS, canonical_dimer_metadata, di
 @dataclass(frozen=True)
 class RegressionSpec:
     state: str = "dimer"
-    with_dc: bool = False
-    lf_scale = 10
 
     def __post_init__(self):
-        if self.state not in ("dimer", "trimer", "tetramer"):
+        if self.state not in INTERACTION_FIELDS:
             raise ValueError(f"Unknown regression state: {self.state}")
 
     @property
     def targets(self):
-        return INTERACTION_FIELDS[self.state] + ("RD", "LF") + (("DC",) if self.with_dc else ())
+        return INTERACTION_FIELDS[self.state] + ("RD", "LF")
 
     @property
     def variant(self):
-        suffix = "with_dc" if self.with_dc else "no_dc"
-        return f"deepfisik_{self.state}_{suffix}_v1"
+        # These identifiers are part of existing training checkpoints.
+        return f"deepfisik_{self.state}_no_dc_v1"
+
+    @property
+    def lf_scale(self):
+        # Preserve the encodings used in the respective training workflows.
+        return 20 if self.state == "dimer" else 10
 
     @property
     def encoding(self):
-        codes = {"RD": "RD", "LF": f"LFx{self.lf_scale}", "DC": "DC30sqrt2Ddt"}
+        codes = {"RD": "RD", "LF": f"LFx{self.lf_scale}"}
         return "_".join(name + "x50" if name.startswith("AP") else
                         name + "x20dt" if name.startswith("DR") else codes[name]
                         for name in self.targets) + "_v1"
 
     @property
     def head_names(self):
-        # Preserve the parameter names in calibrated dimer state dictionaries.
-        historical = {"AP2": "AP", "DR2": "DR"} if self.state == "dimer" else {}
-        return tuple(historical.get(name, name) + "Out" for name in self.targets)
+        dimer = {"AP2": "AP", "DR2": "DR"} if self.state == "dimer" else {}
+        return tuple(dimer.get(name, name) + "Out" for name in self.targets)
 
     def label(self, graph, name):
         if self.state == "dimer":
@@ -43,30 +46,33 @@ class RegressionSpec:
         return getattr(graph, name, None)
 
     def validate_checkpoint(self, checkpoint):
-        expected = {"target_order": list(self.targets), "model_variant": self.variant,
-                    "target_encoding": self.encoding}
-        outer = canonical_dimer_metadata(checkpoint)
-        inner = canonical_dimer_metadata(checkpoint.get("run_metadata", {}))
-        # Original calibrated four-head runs stored just the target order in run_metadata.
-        historical = self == RegressionSpec() and "model_variant" not in outer and "model_variant" not in inner
-        for key, value in expected.items():
-            found = [source[key] for source in (outer, inner) if key in source]
-            if historical and not found and key != "target_order":
-                continue
-            if not found or any(item != value for item in found):
-                raise ValueError(f"Incompatible checkpoint for {self.variant}: expected {key}={value}")
+        """Check both the actual heads and any recorded units before loading weights."""
+        state = checkpoint.get("model_state_dict", {})
+        heads = {key.split("module.", 1)[-1] for key in state
+                 if key.endswith(("Out.weight", "Out.bias"))}
+        expected_heads = {head + "." + part for head in self.head_names
+                          for part in ("weight", "bias")}
+        if heads != expected_heads:
+            raise ValueError(f"Expected a {self.state} checkpoint for {', '.join(self.targets)}. "
+                             "Check --state and the checkpoint file.")
+        schema = dict(target_order=list(self.targets), model_variant=self.variant,
+                      target_encoding=self.encoding)
+        records = [canonical_dimer_metadata(record) for record in
+                   (checkpoint, checkpoint.get("run_metadata", {}))]
+        # The initial four-head training runs predate explicit encoding tags.
+        untagged = self.state == "dimer" and not any(
+            key in record for record in records for key in schema)
+        for key, expected in schema.items():
+            found = [record[key] for record in records if key in record]
+            if (not found and not untagged) or any(value != expected for value in found):
+                raise ValueError(f"Incompatible {self.state} checkpoint: expected {key}={expected} "
+                                 f"(LF x{self.lf_scale}).")
 
 
-def convert_column(values, name, dt, decode=False, *, lf_scale=10):
-    """Convert a NumPy array or tensor column; kinetic rates use seconds per frame."""
+def convert_column(values, name, dt, decode=False, *, lf_scale=20):
+    """Convert one tensor or array. dt is the observed interval in seconds."""
     if not math.isfinite(dt) or dt <= 0:
         raise ValueError("time_step must be finite and positive")
-    if name == "DC":
-        if decode:
-            return (values / 30) ** 2 / (2 * dt)
-        if (values < 0).any():
-            raise ValueError("DC must be nonnegative before square-root encoding")
-        return 30 * (2 * dt * values) ** 0.5
     if name.startswith("AP"):
         scale = 50
     elif name.startswith("DR"):

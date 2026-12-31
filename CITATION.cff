@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use DeepFISIK, please cite the software and identify the commit you used."
+type: software
+license: GPL-3.0-or-later
+title: "DeepFISIK"
+authors:
+  - name: "Jaqaman Lab"
+repository-code: "https://github.com/khainguyen20/DeepFISIK"
+version: "0.2.0.dev0"
+abstract: "Oligomer classification and interaction parameter regression from single-molecule detections."
+keywords:
+  - single-molecule imaging
+  - graph neural networks
+  - oligomerization

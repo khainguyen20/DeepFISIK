@@ -1,5 +1,5 @@
-"""Regression heads in the experiment's physical-target order."""
-from torch.nn import Linear, functional as F
+"""One regression head per physical target in the selected oligomer state."""
+from torch.nn import Linear
 
 from deepfisik.data.regression_schema import RegressionSpec
 from .backbone import GraphBackbone
@@ -14,9 +14,5 @@ class RegressionGNN(GraphBackbone):
 
     def forward(self, x, edge_index, edge_attr, batch_index, device, return_embeddings=False):
         nodes, edges, hidden, pooled = self.features(x, edge_index, edge_attr, batch_index, device)
-        predictions = []
-        for name, head in zip(self.spec.targets, self.spec.head_names):
-            value = getattr(self, head)(hidden)
-            predictions.append(F.softplus(value) if name == "DC" else value)
-        outputs = (nodes, edges, hidden, *predictions)
+        outputs = (nodes, edges, hidden, *(getattr(self, name)(hidden) for name in self.spec.head_names))
         return outputs + (pooled,) if return_embeddings else outputs

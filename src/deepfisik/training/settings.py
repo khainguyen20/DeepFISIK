@@ -26,11 +26,11 @@ def validate_training_options(learning_rate, weight_decay, n_epochs, patience,
         raise ValueError("min-lr must not exceed learning-rate")
 
 
-def finetune_setup(checkpoint, requested_time_step, transform_config, batch_size, spec=RegressionSpec('dimer', True)):
+def finetune_setup(checkpoint, requested_time_step, transform_config, batch_size, spec=RegressionSpec("dimer")):
     """Inherit architecture and output semantics; never reinterpret old weights."""
-    spec.validate_checkpoint(checkpoint)
-    if "model_state_dict" not in checkpoint or not checkpoint.get("model_params"):
+    if not checkpoint.get("model_state_dict") or not checkpoint.get("model_params"):
         raise ValueError("Checkpoint must contain model_state_dict and model_params")
+    spec.validate_checkpoint(checkpoint)
     meta = checkpoint.get("run_metadata", {})
     if not isinstance(meta, dict) or meta.get("transform") != transform_config:
         raise ValueError("Fine-tuning requires matching saved graph preprocessing metadata")

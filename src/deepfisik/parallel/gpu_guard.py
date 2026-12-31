@@ -93,6 +93,10 @@ def check_worker(device, phase, **fields):
     """Direct CLI checks and per-epoch checks in the training processes."""
     if device.type != "cuda":
         return
+    # The optional cluster supervisor sets DEEPFISIK_ACTIVE_GPUS. A standard
+    # PyTorch install can run on CUDA without a separate nvidia-smi executable.
+    if not os.getenv("DEEPFISIK_ACTIVE_GPUS") and os.getenv("DEEPFISIK_GPU_HEALTH") != "1":
+        return
     index = device.index or 0
     allocated = os.getenv("DEEPFISIK_ACTIVE_GPUS")
     if allocated:

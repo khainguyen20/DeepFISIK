@@ -99,7 +99,14 @@ def stratified_splits(labels, seed=50, groups=None, n_classes=4, fractions=(.80,
     for label in range(n_classes):
         unique = np.asarray(sorted(g for g, k in group_classes.items() if k == label))
         shuffled = rng.permutation(unique)
-        counts = split_counts(len(unique), fractions)
+        if fractions is None:
+            if len(unique) < 10:
+                raise ValueError(f"Class {label} needs at least 10 independent simulations. "
+                                 "For a quick test run deepfisik demo.")
+            counts = [max(1, int(len(unique) * f)) for f in (.80, .05, .10, .05)]
+            counts[0] += len(unique) - sum(counts)
+        else:
+            counts = split_counts(len(unique), fractions)
         start = 0
         for name, count in zip(splits, counts):
             take = shuffled[start:start + count]

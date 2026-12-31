@@ -16,12 +16,8 @@
 # along with DeepFISIK.  If not, see <http://www.gnu.org/licenses/>.
 
 import torch
-from torch.nn import Sequential as Seq, Linear as Lin, ReLU, BatchNorm1d, GELU, LayerNorm
-from torch.nn import Parameter
-from torch.nn.functional import relu
-from torch_geometric.utils import scatter
-from torch_geometric.nn import MetaLayer
-import numpy as np
+from torch.nn import GELU, LayerNorm, Linear as Lin, Sequential as Seq
+
 
 class nodeDecoder(torch.nn.Module):
     def __init__(self, embedding_size):

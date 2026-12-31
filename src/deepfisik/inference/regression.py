@@ -18,13 +18,27 @@ class GraphTransform(FeatureTransform):
         self.include_labels = include_labels
 
     def __call__(self, original):
+        if self.include_labels:
+            label = getattr(original, "oligoLabel", None)
+            size = {"dimer": 2, "trimer": 3, "tetramer": 4}[self.spec.state]
+            if ((label is not None and (torch.as_tensor(label) != size - 1).any())
+                    or any(getattr(original, f"{prefix}{i}", None) is not None
+                           for prefix in ("AP", "DR") for i in range(size + 1, 5))):
+                raise ValueError(f"Graph labels do not match --state {self.spec.state}")
+            if size == 2:
+                for prefix in ("AP", "DR"):
+                    if all(getattr(original, prefix + n, None) is not None for n in ("1", "2")):
+                        raise ValueError(f"Ambiguous dimer labels {prefix}1 and {prefix}2")
         data = super().__call__(original)
         graph = Data(x=data.x, edge_attr=data.edge_attr, edge_index=data.edge_index)
         if self.include_labels:
             for name in self.spec.targets:
                 value = self.spec.label(data, name)
                 if value is not None:
-                    setattr(graph, name, torch.as_tensor(value, dtype=torch.float32).reshape(-1).clone())
+                    value = torch.as_tensor(value, dtype=torch.float32).reshape(-1)
+                    if value.numel() != 1:
+                        raise ValueError(f"Expected one {name} value per graph")
+                    setattr(graph, name, value.clone())
         return graph
 
 

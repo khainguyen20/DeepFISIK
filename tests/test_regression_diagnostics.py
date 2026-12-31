@@ -12,7 +12,7 @@ from deepfisik.diagnostics.common import conformal_quantile
 from deepfisik.data.splits import make_splits, validate_splits
 from deepfisik.data.regression_schema import RegressionSpec
 
-SPEC = RegressionSpec("dimer", False)
+SPEC = RegressionSpec("dimer")
 N_TARGETS = len(SPEC.targets)
 
 

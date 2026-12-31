@@ -64,7 +64,12 @@ def _session(args):
     requested = getattr(args, "device", "cpu")
     if requested == "auto":
         requested = "cuda" if torch.cuda.is_available() else "cpu"
+    if requested not in ("cuda", "cpu") and not (requested.startswith("cuda:") and requested[5:].isdigit()):
+        raise ValueError("Use --device auto, cpu, cuda or cuda:INDEX")
     device = torch.device(requested)
+    if device.type == "cuda" and (not torch.cuda.is_available() or
+                                  (device.index or 0) >= torch.cuda.device_count()):
+        raise ValueError("No matching CUDA device. Run deepfisik doctor or choose --device cpu.")
     world = int(os.getenv("WORLD_SIZE", "1"))
     if world == 1:
         yield device

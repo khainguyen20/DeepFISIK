@@ -13,8 +13,8 @@ class MixedTests(unittest.TestCase):
     def setUp(self):
         import torch
         from torch_geometric.data import Data
-        from deepfisik.plateau import replay as mix
-        from deepfisik.plateau import cli as api
+        from deepfisik.data import replay as mix
+        from deepfisik.commands import regression as api
         from deepfisik.data.processed import SMI
 
         self.mix, self.api = mix, api
@@ -120,12 +120,12 @@ class MixedTests(unittest.TestCase):
 
     def test_tiny_finetune_and_recalibrate(self):
         import torch
-        from deepfisik.plateau.schema import plateau_model
+        from deepfisik.models.regression import RegressionGNN
         params = dict(node_model_embedding_size=[12], edge_model_embedding_size=[12],
                       model_attention_head_dimension=[12], model_attention_heads=[3],
                       model_layers=[1], model_attention_dropout_rate=[0.], model_layer_dropout_rate=[0.],
                       model_edge_dim=[4], model_feature_size=[3], model_batch_size=[8])
-        torch.save(dict(model_state_dict=plateau_model(params).state_dict(), model_params=params,
+        torch.save(dict(model_state_dict=RegressionGNN(params).state_dict(), model_params=params,
                         time_step=.1, run_metadata=self.meta), self.checkpoint)
         self.api.train_command(self.args, torch.device("cpu"))
         manifest = json.loads((self.run / "splits.json").read_text())
@@ -142,15 +142,15 @@ class MixedTests(unittest.TestCase):
         import torch
         from deepfisik.inference.regression import encode_targets, decode_predictions
         from deepfisik.data.regression_schema import RegressionSpec
-        from deepfisik.plateau.schema import SPEC
+        SPEC = RegressionSpec()
         y = torch.tensor([[.2, .3, 1., .05]])
         encoded = encode_targets(y, .1, SPEC)
         torch.testing.assert_close(encoded, torch.tensor([[10., .6, 1., 1.]]))
         torch.testing.assert_close(decode_predictions(encoded, .1, SPEC), y)
-        self.assertEqual(encode_targets(y, .1)[0, -1].item(), .5)
+        self.assertEqual(encode_targets(y, .1)[0, -1].item(), 1.)
         state = {head + "." + part: None for head in SPEC.head_names for part in ("bias", "weight")}
         with self.assertRaisesRegex(ValueError, "LF x20"):
-            SPEC.validate_checkpoint(dict(model_state_dict=state, target_encoding=RegressionSpec().encoding))
+            SPEC.validate_checkpoint(dict(model_state_dict=state, target_encoding=SPEC.encoding.replace("LFx20", "LFx10")))
         with self.assertRaisesRegex(ValueError, "LF x20"):
             SPEC.validate_checkpoint(dict(model_state_dict=state,
-                                          run_metadata=dict(target_encoding=RegressionSpec().encoding)))
+                                          run_metadata=dict(target_encoding=SPEC.encoding.replace("LFx20", "LFx10"))))

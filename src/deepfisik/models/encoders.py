@@ -16,12 +16,8 @@
 # along with DeepFISIK.  If not, see <http://www.gnu.org/licenses/>.
 
 import torch
-from torch.nn import Sequential as Seq, Linear as Lin, ReLU, BatchNorm1d, GELU, LayerNorm
-from torch.nn import Parameter
-from torch_geometric.utils import scatter
-from torch_geometric.nn import MetaLayer
-import numpy as np
-from sys import exit
+from torch.nn import GELU, LayerNorm, Linear as Lin, Sequential as Seq
+
 
 class nodeEncoder(torch.nn.Module):
     def __init__(self, feature_size, embedding_size):
@@ -43,8 +39,7 @@ class nodeEncoder(torch.nn.Module):
                     self.node_e1 = Seq(Lin(feature_size, embedding_size),GELU(),LayerNorm(embedding_size))
 
         elif embedding_size < feature_size:
-            print("Node embedding size has to be bigger than node feature size")
-            exit()
+            raise ValueError("Node embedding size must be at least the input feature size")
 
     def forward(self, x):
         if self.embedding_dimension > self.node_feature_size:
@@ -61,8 +56,7 @@ class nodeEncoder(torch.nn.Module):
         elif self.embedding_dimension == self.node_feature_size:
             x = x
         elif self.embedding_dimension < self.node_feature_size:
-            print("Node embedding size has to be bigger than node feature size")
-            exit()
+            raise ValueError("Node embedding size must be at least the input feature size")
 
         return x
 
@@ -86,8 +80,7 @@ class edgeEncoder(torch.nn.Module):
                     self.edge_e1 = Seq(Lin(edge_dim, embedding_size),GELU(),LayerNorm(embedding_size))
 
         elif embedding_size < edge_dim:
-            print("Edge embedding size has to be bigger than edge feature size")
-            exit()
+            raise ValueError("Edge embedding size must be at least the input feature size")
 
     def forward(self, x):
 
@@ -105,7 +98,6 @@ class edgeEncoder(torch.nn.Module):
         elif self.embedding_dimension == self.edge_feature_size:
             x = x
         elif self.embedding_dimension < self.edge_feature_size:
-            print("Edge embedding size has to be bigger than edge feature size")
-            exit()
+            raise ValueError("Edge embedding size must be at least the input feature size")
 
         return x
