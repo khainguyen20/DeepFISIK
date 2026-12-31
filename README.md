@@ -4,6 +4,8 @@
 
 DeepFISIK turns single-molecule detections into graphs. It can classify the oligomer state of a movie or estimate interaction parameters under a chosen oligomer model.
 
+**DeepFISIK preprint** · Khai Nguyen and Khuloud Jaqaman (2026). [Graph neural network modeling of receptor interaction kinetics from single-molecule imaging data](https://doi.org/10.64898/2026.07.08.737174). *bioRxiv*.
+
 > Both the classifier and the dimer regressor are being validated. **No pretrained weights are included.** The CPU demo trains small models from scratch. Its predictions illustrate the file formats and have no scientific interpretation.
 
 **Use your preferred spot detector.** DeepFISIK accepts detections from Spotiflow or any other algorithm that can supply [one CSV row per spot](docs/data.md#choose-a-spot-detector) with `Frame`, `X`, `Y` and `Intensity`. No particle tracking is required.
