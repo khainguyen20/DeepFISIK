@@ -44,7 +44,7 @@ def physical_targets(data, device, spec=RegressionSpec()):
 def _convert(values, time_step, spec, decode):
     if values.ndim != 2 or values.shape[1] != len(spec.targets):
         raise ValueError(f"Expected columns {spec.targets}")
-    return torch.stack([convert_column(values[:, i], name, time_step, decode)
+    return torch.stack([convert_column(values[:, i], name, time_step, decode, lf_scale=spec.lf_scale)
                         for i, name in enumerate(spec.targets)], dim=1)
 
 

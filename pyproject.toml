@@ -18,6 +18,8 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [project.scripts]
+deepfisik-plateau = "deepfisik.plateau.cli:main"
+deepfisik-original = "deepfisik.original.cli:main"
 deepfisik-calibrated = "deepfisik.cli:main"
 deepfisik-predict-classification = "deepfisik.cli:predict_classification"
 deepfisik-predict-dimers = "deepfisik.cli:predict_dimer"

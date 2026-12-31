@@ -17,14 +17,13 @@ from deepfisik.data.interaction_labels import DIMER_TARGETS, canonical_dimer_met
 from deepfisik.data.regression_schema import RegressionSpec
 
 
-def diagnostic_schema(metadata):
+def diagnostic_schema(metadata, implicit_spec=RegressionSpec()):
     """Supply the implicit schema of a historical four-head dimer diagnostics file."""
     result = canonical_dimer_metadata(metadata)
     if (result.get("target_order") == list(DIMER_TARGETS) and result.get("checkpoint_sha256")
             and result.get("embedding") == "quantile_pool_before_mlp"
             and "model_variant" not in result and "target_encoding" not in result):
-        spec = RegressionSpec()
-        result.update(model_variant=spec.variant, target_encoding=spec.encoding)
+        result.update(model_variant=implicit_spec.variant, target_encoding=implicit_spec.encoding)
     return result
 
 
@@ -132,12 +131,12 @@ class RegressionDiagnostics:
                             calibration_ids=self.calibration_ids)
 
     @classmethod
-    def load(cls, path, expected_metadata=None):
+    def load(cls, path, expected_metadata=None, *, implicit_spec=RegressionSpec()):
         with np.load(path, allow_pickle=False) as f:
             obj = cls(**json.loads(str(f["config"])))
-            obj.metadata = diagnostic_schema(json.loads(str(f["metadata"])))
+            obj.metadata = diagnostic_schema(json.loads(str(f["metadata"])), implicit_spec)
             obj.targets = tuple(obj.metadata.get('target_order', DIMER_TARGETS))
-            if expected_metadata is not None and obj.metadata != diagnostic_schema(expected_metadata):
+            if expected_metadata is not None and obj.metadata != diagnostic_schema(expected_metadata, implicit_spec):
                 raise ValueError("Diagnostics belong to a different checkpoint or preprocessing configuration")
             for key in ("mean", "std", "reference", "scale_z", "scale_errors", "scale_floor",
                         "interval_q", "calibration_distances", "reference_ids", "validation_ids",

@@ -9,6 +9,7 @@ from .interaction_labels import INTERACTION_FIELDS, canonical_dimer_metadata, di
 class RegressionSpec:
     state: str = "dimer"
     with_dc: bool = False
+    lf_scale = 10
 
     def __post_init__(self):
         if self.state not in ("dimer", "trimer", "tetramer"):
@@ -25,7 +26,7 @@ class RegressionSpec:
 
     @property
     def encoding(self):
-        codes = {"RD": "RD", "LF": "LFx10", "DC": "DC30sqrt2Ddt"}
+        codes = {"RD": "RD", "LF": f"LFx{self.lf_scale}", "DC": "DC30sqrt2Ddt"}
         return "_".join(name + "x50" if name.startswith("AP") else
                         name + "x20dt" if name.startswith("DR") else codes[name]
                         for name in self.targets) + "_v1"
@@ -56,7 +57,7 @@ class RegressionSpec:
                 raise ValueError(f"Incompatible checkpoint for {self.variant}: expected {key}={value}")
 
 
-def convert_column(values, name, dt, decode=False):
+def convert_column(values, name, dt, decode=False, *, lf_scale=10):
     """Convert a NumPy array or tensor column; kinetic rates use seconds per frame."""
     if not math.isfinite(dt) or dt <= 0:
         raise ValueError("time_step must be finite and positive")
@@ -71,5 +72,5 @@ def convert_column(values, name, dt, decode=False):
     elif name.startswith("DR"):
         scale = 20 * dt
     else:
-        scale = {"RD": 1, "LF": 10}[name]
+        scale = {"RD": 1, "LF": lf_scale}[name]
     return values / scale if decode else values * scale

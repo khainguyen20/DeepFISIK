@@ -2,6 +2,17 @@
 
 Deep-FISIK is a graph neural network framework for estimating molecular interaction parameters from single-molecule imaging data. The repository contains classification models for oligomer-state prediction and regression models for estimating interaction kinetics from simulated and experimental data.
 
+## Plateau regression and original classification
+
+The [Plateau and original classifier guide](docs/plateau-original.md) covers four-output dimer fine-tuning with training-only replay, the original Gaussian edge features, crop grouping, multi-GPU training and recovery. After installation, use
+
+```bash
+deepfisik-plateau finetune --help
+deepfisik-original train --help
+```
+
+The Plateau model scales LF by 20. The standard regression workflows below scale LF by 10. Use the matching command and calibration diagnostics for each checkpoint.
+
 ## Training and prediction
 
 Train the four-class classifier or a dimer, trimer or tetramer regressor from the repository root. The named training scripts run a one-epoch CPU example on the bundled image graphs when called without data paths. Each run saves a checkpoint, its calibration diagnostics and held-out predictions under a new directory in `runs/`.
