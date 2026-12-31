@@ -42,6 +42,8 @@ For example, use `Movie` 30 and 31 with `SourceID` 8 for two crops from simulati
 
 ## Labeled simulations
 
+If you need to generate movies first, see [simulation setup and references](#simulation-setup-and-references).
+
 For classification, make one CSV per oligomer state. The [class folder](classification.md#prepare-four-classes) supplies the class label. For regression, repeat every ground truth value on **every detection row** of its movie and pass `--state`. These values must be finite, nonnegative and constant within each movie.
 
 | Target | Meaning | Unit or range |
@@ -80,4 +82,23 @@ For existing pipeline outputs the loader reads `simulation_id_mapping.csv`, `cro
 
 The four [labeled CSVs](../src/deepfisik/examples) contain short excerpts from ten previously published example movies per class in the [earlier image dataset](https://github.com/khainguyen20/DeepFISIK/tree/da7065cf76ed1b095861c7fce23e561addb8e7de/Datasets/Images). Only the first four observed frames of each movie are used. The unlabeled table is a small hand-written illustration. These files are intended for learning the interface and testing the software.
 
-The [FISIK project](https://github.com/kjaqaman/FISIK), [de Oliveira and Jaqaman, Biophysical Journal (2019)](https://www.cell.com/biophysj/fulltext/S0006-3495(18)32822-4) and [Guerrero and colleagues, bioRxiv (2025)](https://www.biorxiv.org/content/10.1101/2025.06.03.657760v1) describe methodological and simulation background. For this software, see the [citation file](../CITATION.cff).
+## Simulation setup and references
+
+The [FISIK repository](https://github.com/kjaqaman/FISIK) provides the MATLAB simulation code. DeepFISIK starts with a detection table. If you already have detections, you can skip simulation.
+
+1. Open the [FISIK instructions (PDF)](https://github.com/kjaqaman/FISIK/blob/master/HowTo_FISIK.pdf). Pages 1–2 cover installation and the first two steps. Step 1 simulates molecular motion, interactions and labeling. Step 2 generates synthetic movies from the labeled trajectories.
+2. [Detect spots](#choose-a-spot-detector) in the synthetic movies and export the [required CSV columns](#columns-and-units). Keep each movie's [ground truth](#labeled-simulations) and the parent simulation ID for any crops.
+
+Please cite the papers relevant to the simulation methods you use. Cite [DeepFISIK](../CITATION.cff) separately for the software.
+
+### Original FISIK framework
+
+de Oliveira, L. R., & Jaqaman, K. (2019). [FISIK: Framework for the Inference of In Situ Interaction Kinetics from Single-Molecule Imaging Data](https://pmc.ncbi.nlm.nih.gov/articles/PMC6818184/). *Biophysical Journal, 117*(6), 1012–1028. [DOI 10.1016/j.bpj.2019.07.050](https://doi.org/10.1016/j.bpj.2019.07.050)
+
+Start with [Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC6818184/#fig1) for the workflow. The [stochastic model section](https://pmc.ncbi.nlm.nih.gov/articles/PMC6818184/#sec3.2) explains how the simulations represent diffusion, interactions and partial labeling.
+
+### VEGFR2 dimerization example
+
+Guerrero, J., Malik, Z., Bilal, F., Jana, S., Dasgupta, A., & Jaqaman, K. (2026). [VEGFR2 dimerization kinetics on the cell surface determined by microscopy and mathematical modeling](https://pmc.ncbi.nlm.nih.gov/articles/PMC13384206/). *Biophysical Journal, 125*(14), 3766–3786. [DOI 10.1016/j.bpj.2026.06.025](https://doi.org/10.1016/j.bpj.2026.06.025)
+
+Go directly to the [VEGFR2 simulation settings](https://pmc.ncbi.nlm.nih.gov/articles/PMC13384206/#sec4.12) or [synthetic movie generation](https://pmc.ncbi.nlm.nih.gov/articles/PMC13384206/#sec4.13). Figure S6 in [Supplementary Document S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC13384206/#mmc1) illustrates the workflow. This is the published version of the 2025 preprint cited in the FISIK instructions.

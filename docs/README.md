@@ -8,6 +8,7 @@
 | --- | --- |
 | Install the package and check your device | [CPU and GPU installation](installation.md) |
 | See both tasks on sample movies | [Run the demo](../README.md#try-the-demo) or [open the walkthrough](../notebooks/01_quickstart.ipynb) |
+| Generate simulated movies for training | [FISIK simulation instructions and papers](data.md#simulation-setup-and-references) |
 | Convert detections into graphs or look up a column | [Data and terminology](data.md) |
 | Use a trained model on a new movie, including on CPU | [Prediction](prediction.md) |
 | Interpret probabilities, bounds and review flags | [Validation and uncertainty](validation.md) |

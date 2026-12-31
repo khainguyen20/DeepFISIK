@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use DeepFISIK, please cite the software and identify the commit you used."
+message: "Please cite DeepFISIK and identify the commit you used. If you use the simulation methods, also cite the relevant papers listed in the references."
 type: software
 license: GPL-3.0-or-later
 title: "DeepFISIK"
@@ -12,3 +12,42 @@ keywords:
   - single-molecule imaging
   - graph neural networks
   - oligomerization
+references:
+  - type: article
+    title: "FISIK: Framework for the Inference of In Situ Interaction Kinetics from Single-Molecule Imaging Data"
+    authors:
+      - family-names: "de Oliveira"
+        given-names: "Luciana R."
+      - family-names: "Jaqaman"
+        given-names: "Khuloud"
+    journal: "Biophysical Journal"
+    year: 2019
+    volume: 117
+    issue: 6
+    start: 1012
+    end: 1028
+    doi: "10.1016/j.bpj.2019.07.050"
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC6818184/"
+  - type: article
+    title: "VEGFR2 dimerization kinetics on the cell surface determined by microscopy and mathematical modeling"
+    authors:
+      - family-names: "Guerrero"
+        given-names: "Jaime"
+      - family-names: "Malik"
+        given-names: "Zachariah"
+      - family-names: "Bilal"
+        given-names: "Fnu"
+      - family-names: "Jana"
+        given-names: "Soma"
+      - family-names: "Dasgupta"
+        given-names: "Aparajita"
+      - family-names: "Jaqaman"
+        given-names: "Khuloud"
+    journal: "Biophysical Journal"
+    year: 2026
+    volume: 125
+    issue: 14
+    start: 3766
+    end: 3786
+    doi: "10.1016/j.bpj.2026.06.025"
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC13384206/"

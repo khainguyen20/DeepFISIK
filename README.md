@@ -44,6 +44,10 @@ Open these two files from the first run in a spreadsheet.
 
 Look at `review_required` in both tables. A flag helps you spot a result that needs investigation. A clear flag cannot establish accuracy. Held-out results are in each task's `test_predictions.csv`. Repeat runs use new folders such as `runs/demo-2`.
 
+## Simulate training movies
+
+If you need to generate labeled movies, start with the [FISIK simulation instructions and references](docs/data.md#simulation-setup-and-references). [de Oliveira and Jaqaman (2019)](https://doi.org/10.1016/j.bpj.2019.07.050) describe the original FISIK framework. [Jaime Guerrero and colleagues (2026)](https://doi.org/10.1016/j.bpj.2026.06.025) show how they used it to study VEGFR2 dimerization.
+
 ## Work with your data
 
 1. [Prepare a CSV](docs/data.md) with one row per detection and the columns `Frame,X,Y,Intensity`. Add `Movie` for multiple movies and `SourceID` for crops from the same simulation.
