@@ -62,3 +62,23 @@ For a guided walkthrough, start with [the first notebook](notebooks/01_quickstar
 ## Project information
 
 Developed by the Jaqaman Lab at UT Southwestern. See [software citation](CITATION.cff), [background and example sources](docs/data.md#example-data-and-background), [contributing and tests](CONTRIBUTING.md) and the [GNU General Public License](LICENSE).
+
+## How to cite DeepFISIK
+
+If you use DeepFISIK in your research, please cite our preprint and report the software version or commit you used. See [CITATION.cff](CITATION.cff) for the software citation.
+
+Nguyen, K., & Jaqaman, K. (2026). Graph neural network modeling of receptor interaction kinetics from single-molecule imaging data. *bioRxiv* [Preprint]. [https://doi.org/10.64898/2026.07.08.737174](https://doi.org/10.64898/2026.07.08.737174)
+
+### BibTeX
+
+```bibtex
+@article{NguyenJaqaman2026DeepFISIK,
+  author  = {Nguyen, Khai and Jaqaman, Khuloud},
+  title   = {Graph neural network modeling of receptor interaction kinetics from single-molecule imaging data},
+  journal = {bioRxiv},
+  year    = {2026},
+  note    = {Preprint},
+  doi     = {10.64898/2026.07.08.737174},
+  url     = {https://doi.org/10.64898/2026.07.08.737174}
+}
+```
