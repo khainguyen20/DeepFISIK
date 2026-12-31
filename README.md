@@ -6,6 +6,8 @@ DeepFISIK turns single-molecule detections into graphs. It can classify the olig
 
 > Both the classifier and the dimer regressor are being validated. **No pretrained weights are included.** The CPU demo trains small models from scratch. Its predictions illustrate the file formats and have no scientific interpretation.
 
+**Use your preferred spot detector.** DeepFISIK accepts detections from Spotiflow or any other algorithm that can supply [one CSV row per spot](docs/data.md#choose-a-spot-detector) with `Frame`, `X`, `Y` and `Intensity`. No particle tracking is required.
+
 [Try the demo](#try-the-demo) · [Use your own data](docs/data.md) · [Open the notebooks](notebooks/README.md) · [Browse all guides](docs/README.md)
 
 ![A detection table becomes one graph per movie. Two independent tasks can use that graph, classification and regression.](docs/workflow.svg)

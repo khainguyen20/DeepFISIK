@@ -2,7 +2,13 @@
 
 [All guides](README.md) · [Classification](classification.md) · [Regression](regression.md)
 
-Start with a **detection table**. Each row gives the position and intensity of one detected spot in one frame. If you have a microscopy image stack, detect spots first and export a CSV. DeepFISIK creates a graph for each movie or crop. You do not need track IDs.
+DeepFISIK creates one graph per movie or crop from a **detection table**. You do not need track IDs.
+
+## Choose a spot detector
+
+You can use Spotiflow or any other spot detection algorithm. Export one row per detected spot per frame and map the output to the [required columns](#columns-and-units). If your detector reports only positions and confidence scores, measure spot intensity from the images using the same method and units used for training. A confidence score cannot substitute for `Intensity`.
+
+When possible, use the same detector and settings for simulated training movies and experimental movies. Differences in detection sensitivity, localization accuracy and intensity estimates can change the graphs and affect predictions. If you switch detectors or settings, process the same held-out simulations with both and [compare predictions against known ground truth](validation.md#files-to-inspect) before interpreting experimental results.
 
 ## Small unlabeled example
 
